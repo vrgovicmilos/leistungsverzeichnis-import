@@ -78,6 +78,7 @@ export function ImportFlow({ onOpenCatalog }: { onOpenCatalog(): void }) {
         {step === 'validation' && job && (
           <ValidationStep
             job={job}
+            file={state.file}
             onContinue={() => dispatch({ type: 'continueToPreview' })}
             onUploadAgain={() => dispatch({ type: 'reset' })}
           />

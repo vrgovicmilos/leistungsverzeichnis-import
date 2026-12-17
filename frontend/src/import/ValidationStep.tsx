@@ -3,7 +3,7 @@ import DownloadIcon from '@mui/icons-material/Download'
 import { Alert, Box, Button, LinearProgress, Stack, Typography } from '@mui/material'
 import { lazy, Suspense, useState } from 'react'
 import { downloadBlob, toErrorLike } from '../api/client.ts'
-import type { Check, ImportJob } from '../api/types.ts'
+import type { Check, ImportJob, ValidationIssue } from '../api/types.ts'
 import { useApi } from '../app/ApiContext.tsx'
 import type { ErrorLike } from '../i18n/format.ts'
 import { useI18n } from '../i18n/context.ts'
@@ -14,13 +14,17 @@ import { ValidationSummary } from './ValidationSummary.tsx'
 const IssuesGrid = lazy(() =>
   import('./IssuesGrid.tsx').then((module) => ({ default: module.IssuesGrid })),
 )
+// The preview panel and its xlsx reader are only loaded when an issue is opened.
+const IssuePreviewPanel = lazy(() => import('./preview/IssuePreviewPanel.tsx'))
 
 export function ValidationStep({
   job,
+  file,
   onContinue,
   onUploadAgain,
 }: {
   job: ImportJob
+  file: File | null
   onContinue(): void
   onUploadAgain(): void
 }) {
@@ -30,6 +34,7 @@ export function ValidationStep({
   const [check, setCheck] = useState<Check | null>(null)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [reportError, setReportError] = useState<ErrorLike | null>(null)
+  const [openIssue, setOpenIssue] = useState<ValidationIssue | null>(null)
   const { errors, warnings, byCheck } = job.issueSummary
   const valid = job.status === 'VALID'
 
@@ -100,8 +105,23 @@ export function ValidationStep({
           {reportError && <Alert severity="error">{errorMessage(reportError)}</Alert>}
           {/* A new key per filter starts the grid again on its first page. */}
           <Suspense fallback={<LinearProgress />}>
-            <IssuesGrid key={check ?? 'all'} jobId={job.id} check={check} />
+            <IssuesGrid
+              key={check ?? 'all'}
+              jobId={job.id}
+              check={check}
+              onOpenIssue={setOpenIssue}
+            />
           </Suspense>
+          {openIssue && (
+            <Suspense fallback={null}>
+              <IssuePreviewPanel
+                issue={openIssue}
+                file={file}
+                jobId={job.id}
+                onClose={() => setOpenIssue(null)}
+              />
+            </Suspense>
+          )}
         </Stack>
       ) : (
         <Typography color="text.secondary">{t('noIssues')}</Typography>

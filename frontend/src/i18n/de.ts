@@ -57,6 +57,17 @@ export const de: Messages = {
     colColumn: 'Spalte',
     colValue: 'Ursprünglicher Wert',
     colMessage: 'Meldung',
+    colAddress: 'Excel-Zelle',
+    copyAddress: '{address} kopieren',
+    copied: 'Kopiert: {address}',
+    cellPreviewTitle: 'Fundstelle in Excel',
+    cellPreviewHint:
+      'Die Zeilen rund um die Meldung, wie in Excel. Formeln werden so angezeigt, wie sie eingegeben wurden.',
+    cellPreviewLoading: 'Datei wird gelesen …',
+    cellPreviewUnreadable:
+      'Die Datei kann hier nicht gelesen werden. Öffnen Sie sie in Excel und gehen Sie zu {address}.',
+    cellPreviewClose: 'Schließen',
+    cellPreviewOpen: '{address} im Blatt anzeigen',
 
     previewTitle: 'Was der Import ändert',
     previewCreated: 'Neu',
