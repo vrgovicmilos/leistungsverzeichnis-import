@@ -13,6 +13,10 @@ export const de: Messages = {
     stepValidation: 'Prüfung',
     stepPreview: 'Vorschau',
     stepImport: 'Import',
+    stepCreated: '{count} neu',
+    stepUpdated: '{count} geändert',
+    stepRemoved: '{count} entfernt',
+    stepNoChanges: 'Keine Änderungen',
 
     uploadTitle: 'Leistungsverzeichnis hochladen',
     uploadHint: 'Excel-Datei (.xlsx) hierher ziehen oder auswählen.',

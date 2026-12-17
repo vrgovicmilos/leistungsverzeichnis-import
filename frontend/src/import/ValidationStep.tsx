@@ -1,5 +1,6 @@
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import DownloadIcon from '@mui/icons-material/Download'
+import UploadFileIcon from '@mui/icons-material/UploadFile'
 import { Alert, Box, Button, LinearProgress, Stack, Typography } from '@mui/material'
 import { lazy, Suspense, useState } from 'react'
 import { downloadBlob, toErrorLike } from '../api/client.ts'
@@ -16,6 +17,12 @@ const IssuesGrid = lazy(() =>
 )
 // The preview panel and its xlsx reader are only loaded when an issue is opened.
 const IssuePreviewPanel = lazy(() => import('./preview/IssuePreviewPanel.tsx'))
+
+/** Centers the banner's buttons on its text and keeps them on one line. */
+const ALERT_SX = {
+  alignItems: 'center',
+  '& .MuiAlert-action': { py: 0, pl: 2, mr: 0, alignItems: 'center', whiteSpace: 'nowrap' },
+}
 
 export function ValidationStep({
   job,
@@ -60,12 +67,41 @@ export function ValidationStep({
         {t('validationFile', { fileName: job.fileName })}
       </Typography>
 
+      {/* The next action sits next to the message that explains it. */}
       {valid ? (
-        <Alert severity={warnings > 0 ? 'warning' : 'success'}>
+        <Alert
+          severity={warnings > 0 ? 'warning' : 'success'}
+          sx={ALERT_SX}
+          action={
+            <Stack direction="row" spacing={1}>
+              <Button color="inherit" onClick={onUploadAgain}>
+                {t('uploadOther')}
+              </Button>
+              <Button variant="contained" endIcon={<ArrowForwardIcon />} onClick={onContinue}>
+                {t('continuePreview')}
+              </Button>
+            </Stack>
+          }
+        >
           {warnings > 0 ? t('validationValidWithWarnings') : t('validationValid')}
         </Alert>
       ) : (
-        <Alert severity="error">{t('validationInvalid')}</Alert>
+        <Alert
+          severity="error"
+          sx={ALERT_SX}
+          action={
+            <Button
+              variant="contained"
+              color="error"
+              startIcon={<UploadFileIcon />}
+              onClick={onUploadAgain}
+            >
+              {t('uploadFixed')}
+            </Button>
+          }
+        >
+          {t('validationInvalid')}
+        </Alert>
       )}
 
       <Box>
@@ -126,17 +162,6 @@ export function ValidationStep({
       ) : (
         <Typography color="text.secondary">{t('noIssues')}</Typography>
       )}
-
-      <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-        <Button variant={valid ? 'text' : 'contained'} onClick={onUploadAgain}>
-          {valid ? t('uploadOther') : t('uploadFixed')}
-        </Button>
-        {valid && (
-          <Button variant="contained" endIcon={<ArrowForwardIcon />} onClick={onContinue}>
-            {t('continuePreview')}
-          </Button>
-        )}
-      </Stack>
     </Stack>
   )
 }

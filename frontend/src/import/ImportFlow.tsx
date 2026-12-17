@@ -1,27 +1,28 @@
-import { Paper, Step, StepLabel, Stepper } from '@mui/material'
+import { Paper } from '@mui/material'
 import { useReducer } from 'react'
+import { createPortal } from 'react-dom'
 import { toErrorLike } from '../api/client.ts'
 import { useApi } from '../app/ApiContext.tsx'
-import type { UiKey } from '../i18n/en.ts'
-import { useI18n } from '../i18n/context.ts'
 import { CommitStep } from './CommitStep.tsx'
+import { FlowStepper } from './FlowStepper.tsx'
 import { importReducer, initialImportState, STEPS } from './importReducer.ts'
-import type { Step as FlowStep } from './importReducer.ts'
 import { PreviewStep } from './PreviewStep.tsx'
 import { UploadStep } from './UploadStep.tsx'
 import { ValidationStep } from './ValidationStep.tsx'
 
-const STEP_LABELS: Record<FlowStep, UiKey> = {
-  upload: 'stepUpload',
-  validation: 'stepValidation',
-  preview: 'stepPreview',
-  import: 'stepImport',
-}
-
-/** Upload → Validation → Preview → Import, for the tenant of the surrounding ApiContext. */
-export function ImportFlow({ onOpenCatalog }: { onOpenCatalog(): void }) {
+/**
+ * Upload → Validation → Preview → Import, for the tenant of the surrounding ApiContext. The
+ * stepper is rendered into `stepperSlot` (the sticky page header) when one is given, else above
+ * the step; `null` means the slot is not mounted yet.
+ */
+export function ImportFlow({
+  onOpenCatalog,
+  stepperSlot,
+}: {
+  onOpenCatalog(): void
+  stepperSlot?: HTMLElement | null
+}) {
   const api = useApi()
-  const { t } = useI18n()
   const [state, dispatch] = useReducer(importReducer, initialImportState)
   const { step, job } = state
 
@@ -47,16 +48,17 @@ export function ImportFlow({ onOpenCatalog }: { onOpenCatalog(): void }) {
 
   const committed = job?.status === 'COMMITTED'
   const activeStep = committed ? STEPS.length : STEPS.indexOf(step)
+  const stepper = (
+    <FlowStepper
+      activeStep={activeStep}
+      fileName={state.file?.name ?? job?.fileName ?? null}
+      job={job}
+    />
+  )
 
   return (
     <>
-      <Stepper activeStep={activeStep} sx={{ mb: 3 }}>
-        {STEPS.map((s) => (
-          <Step key={s}>
-            <StepLabel>{t(STEP_LABELS[s])}</StepLabel>
-          </Step>
-        ))}
-      </Stepper>
+      {stepperSlot === undefined ? stepper : stepperSlot && createPortal(stepper, stepperSlot)}
 
       <Paper sx={{ p: { xs: 2, md: 4 } }}>
         {step === 'upload' && (

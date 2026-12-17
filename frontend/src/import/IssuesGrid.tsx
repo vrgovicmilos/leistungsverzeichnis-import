@@ -149,13 +149,25 @@ export function IssuesGrid({
         onRowClick={({ row }) => row.sheet && onOpenIssue(row)}
         getRowHeight={() => 'auto'}
         localeText={GRID_LOCALES[lang]}
-        sx={{
+        sx={(theme) => ({
           bgcolor: 'background.paper',
+          // The grid grows with the page, so its column header sticks below the page header
+          // instead of scrolling away. Narrow screens keep the grid's own horizontal scroll.
+          [theme.breakpoints.up('md')]: {
+            '&, & .MuiDataGrid-main, & .MuiDataGrid-mainContent': { overflow: 'visible' },
+            // The grid sets the scroller's overflow inline, so only !important overrides it.
+            '& .MuiDataGrid-virtualScroller': { overflow: 'visible !important' },
+            '& .MuiDataGrid-topContainer': {
+              position: 'sticky',
+              top: 'var(--app-header-height, 0px)',
+              zIndex: 3,
+            },
+          },
           // Sheet and row live in the address; long messages and field names wrap instead of
           // being cut off.
           '& .MuiDataGrid-cell': { py: 1, whiteSpace: 'normal', wordBreak: 'break-word' },
           '& .MuiDataGrid-row': { cursor: 'pointer' },
-        }}
+        })}
         autoHeight
       />
       <Snackbar

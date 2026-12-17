@@ -13,6 +13,10 @@ const ui = {
   stepValidation: 'Validation',
   stepPreview: 'Preview',
   stepImport: 'Import',
+  stepCreated: '{count} new',
+  stepUpdated: '{count} changed',
+  stepRemoved: '{count} removed',
+  stepNoChanges: 'No changes',
 
   uploadTitle: 'Upload your Leistungsverzeichnis',
   uploadHint: 'Drag an Excel file (.xlsx) here, or choose one.',
