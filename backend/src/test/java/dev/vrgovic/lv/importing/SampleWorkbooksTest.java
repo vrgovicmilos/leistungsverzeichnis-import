@@ -40,6 +40,14 @@ class SampleWorkbooksTest {
     assertThat(referencedRow).as("area type listed further down").isGreaterThan(first.row());
   }
 
+  /** Spec import-preview, "Changed sample is valid". */
+  @Test
+  void changedSampleIsValid() throws IOException {
+    ValidationResult result = validate("valid-changed.xlsx");
+
+    assertThat(result.issues()).isEmpty();
+  }
+
   @Test
   void invalidSampleHasAnIssueForEveryCheck() throws IOException {
     ValidationResult result = validate("invalid.xlsx");

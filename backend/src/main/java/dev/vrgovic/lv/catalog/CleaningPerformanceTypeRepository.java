@@ -15,4 +15,6 @@ interface CleaningPerformanceTypeRepository extends JpaRepository<CleaningPerfor
       order by p.name
       """)
   List<CleaningPerformanceType> findForReading(@Param("tenantId") long tenantId);
+
+  List<CleaningPerformanceType> findByTenantId(long tenantId);
 }

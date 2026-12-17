@@ -40,4 +40,8 @@ class CleaningAreaType {
   String getName() {
     return name;
   }
+
+  void rename(String name) {
+    this.name = name;
+  }
 }

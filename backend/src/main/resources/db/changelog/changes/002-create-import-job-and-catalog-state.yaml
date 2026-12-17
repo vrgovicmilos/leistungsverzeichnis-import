@@ -1,0 +1,117 @@
+# Import jobs (owned by package importing) and the catalog version per tenant (owned by catalog).
+#
+# catalog_state is technical, not a domain entity: one row per tenant, created at version 0 on the
+# first commit. Every commit locks the row (SELECT ... FOR UPDATE) and increments the version; an
+# import job remembers the version its preview was computed on, so a stale preview is detected.
+#
+# import_job keeps draft, issues and preview as JSON documents; they are written once and read
+# whole, never queried inside.
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-catalog-state
+      author: lv
+      changes:
+        - createTable:
+            tableName: catalog_state
+            columns:
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_catalog_state
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+      modifySql:
+        - append:
+            dbms: mysql
+            value: " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci"
+
+  - changeSet:
+      id: 002-create-import-job
+      author: lv
+      changes:
+        - createTable:
+            tableName: import_job
+            columns:
+              - column:
+                  name: id
+                  type: CHAR(36)
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_import_job
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: file_name
+                  type: VARCHAR(255)
+              - column:
+                  name: file_sha256
+                  type: CHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: base_catalog_version
+                  type: BIGINT
+              - column:
+                  name: draft
+                  type: JSON
+              - column:
+                  name: issues
+                  type: JSON
+                  constraints:
+                    nullable: false
+              - column:
+                  name: preview
+                  type: JSON
+              - column:
+                  name: created_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: committed_at
+                  type: DATETIME(6)
+      modifySql:
+        - append:
+            dbms: mysql
+            value: " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci"
+
+  # Separate changeset: modifySql above appends to every statement of its changeset.
+  - changeSet:
+      id: 002-import-job-tenant-created-index
+      author: lv
+      changes:
+        - createIndex:
+            tableName: import_job
+            indexName: ix_import_job_tenant_created
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: created_at
+
+  - changeSet:
+      id: 002-import-job-check-constraints
+      author: lv
+      changes:
+        - sql:
+            dbms: mysql
+            sql: >-
+              ALTER TABLE import_job
+                ADD CONSTRAINT ck_import_job_status CHECK (status IN ('VALID', 'INVALID', 'COMMITTED'));
+      rollback:
+        - sql:
+            sql: ALTER TABLE import_job DROP CHECK ck_import_job_status;

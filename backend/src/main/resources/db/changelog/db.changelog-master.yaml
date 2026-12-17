@@ -4,3 +4,6 @@ databaseChangeLog:
   - include:
       file: changes/001-create-catalog.yaml
       relativeToChangelogFile: true
+  - include:
+      file: changes/002-create-import-job-and-catalog-state.yaml
+      relativeToChangelogFile: true

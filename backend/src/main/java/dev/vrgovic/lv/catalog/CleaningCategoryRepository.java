@@ -15,4 +15,6 @@ interface CleaningCategoryRepository extends JpaRepository<CleaningCategory, Lon
       order by case when c.sortOrder is null then 1 else 0 end, c.sortOrder, c.name
       """)
   List<CleaningCategory> findForReading(@Param("tenantId") long tenantId);
+
+  List<CleaningCategory> findByTenantId(long tenantId);
 }

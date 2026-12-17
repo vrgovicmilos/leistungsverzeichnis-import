@@ -24,6 +24,14 @@ class SampleWorkbookGenerator {
     Files.write(SAMPLES.resolve("valid.xlsx"), valid().bytes());
     Files.write(SAMPLES.resolve("invalid.xlsx"), invalid().bytes());
     Files.write(SAMPLES.resolve("large.xlsx"), large().bytes());
+    generateChangedSample();
+  }
+
+  /** Writes only {@code valid-changed.xlsx}, leaving the other samples' bytes untouched. */
+  @Test
+  void generateChangedSample() throws IOException {
+    Files.createDirectories(SAMPLES);
+    Files.write(SAMPLES.resolve("valid-changed.xlsx"), validChanged().bytes());
   }
 
   /**
@@ -98,6 +106,87 @@ class SampleWorkbookGenerator {
             true,
             25)
         .row("PerformanceTypes", "Regale abstauben", "Lagerflächen reinigen", "MONTHLY", true, 40);
+  }
+
+  /**
+   * {@link #valid()} after typical edits, for the preview demo: "Böden saugen" takes 20 instead of
+   * 15 minutes, "Regale abstauben" is renamed to "Regale und Ablagen abstauben", "Seife und Papier
+   * auffüllen" moves to "Sanitärobjekte reinigen", and the category "Verbrauchsmaterial auffüllen"
+   * is removed.
+   */
+  static WorkbookFixtures.Builder validChanged() {
+    WorkbookFixtures.Builder workbook = WorkbookFixtures.empty();
+    for (String areaType : List.of("Büro", "Sanitär", "Küche", "Treppenhaus", "Lager")) {
+      workbook.row("AreaTypes", areaType);
+    }
+    return workbook
+        .row("Categories", "Lagerflächen reinigen", "LAGER", 50, "Lager")
+        .row("Categories", "Bodenflächen reinigen", "BODEN", 10, "Büro")
+        .row("Categories", "Arbeitsplätze reinigen", "ARBEIT", 20, "Büro")
+        .row("Categories", "Sanitärobjekte reinigen", "SANITAER", 10, "Sanitär")
+        .row("Categories", "Küchenzeile reinigen", "KUECHE", 10, "Küche")
+        .row("Categories", "Treppen und Geländer reinigen", "TREPPE", 10, "Treppenhaus")
+        .row("PerformanceTypes", "Abfall leeren", "Arbeitsplätze reinigen", "DAILY", true, 5)
+        .row("PerformanceTypes", "Böden saugen", "Bodenflächen reinigen", "DAILY", true, 20)
+        .row("PerformanceTypes", "Böden nass wischen", "Bodenflächen reinigen", "WEEKLY", true, 20)
+        .row(
+            "PerformanceTypes",
+            "Schreibtische abwischen",
+            "Arbeitsplätze reinigen",
+            "WEEKLY",
+            true,
+            10)
+        .row(
+            "PerformanceTypes",
+            "WC und Urinale reinigen",
+            "Sanitärobjekte reinigen",
+            "DAILY",
+            true,
+            10)
+        .row(
+            "PerformanceTypes",
+            "Waschbecken und Armaturen reinigen",
+            "Sanitärobjekte reinigen",
+            "DAILY",
+            true,
+            8)
+        .row(
+            "PerformanceTypes",
+            "Seife und Papier auffüllen",
+            "Sanitärobjekte reinigen",
+            "DAILY",
+            "ja",
+            5)
+        .row(
+            "PerformanceTypes",
+            "Spülmaschine ausräumen",
+            "Küchenzeile reinigen",
+            "DAILY",
+            false,
+            10)
+        .row(
+            "PerformanceTypes", "Kühlschrank reinigen", "Küchenzeile reinigen", "MONTHLY", true, 30)
+        .row(
+            "PerformanceTypes",
+            "Handläufe desinfizieren",
+            "Treppen und Geländer reinigen",
+            "WEEKLY",
+            true,
+            10)
+        .row(
+            "PerformanceTypes",
+            "Stufen wischen",
+            "Treppen und Geländer reinigen",
+            "BIWEEKLY",
+            true,
+            25)
+        .row(
+            "PerformanceTypes",
+            "Regale und Ablagen abstauben",
+            "Lagerflächen reinigen",
+            "MONTHLY",
+            true,
+            40);
   }
 
   /** At least one issue of every check that can be reported together with a draft. */

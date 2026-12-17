@@ -76,4 +76,15 @@ class CleaningCategory {
   CleaningAreaType getCleaningAreaType() {
     return cleaningAreaType;
   }
+
+  void clearCode() {
+    this.code = null;
+  }
+
+  void update(String name, String code, Integer sortOrder, CleaningAreaType cleaningAreaType) {
+    this.name = name;
+    this.code = code;
+    this.sortOrder = sortOrder;
+    this.cleaningAreaType = cleaningAreaType;
+  }
 }

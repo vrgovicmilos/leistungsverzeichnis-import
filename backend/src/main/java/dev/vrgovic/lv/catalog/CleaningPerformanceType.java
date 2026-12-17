@@ -88,4 +88,17 @@ class CleaningPerformanceType {
   Integer getEstimatedDurationMinutes() {
     return estimatedDurationMinutes;
   }
+
+  void update(
+      String name,
+      CleaningCategory cleaningCategory,
+      CleaningSchedule cleaningSchedule,
+      Boolean active,
+      Integer estimatedDurationMinutes) {
+    this.name = name;
+    this.cleaningCategory = cleaningCategory;
+    this.cleaningSchedule = cleaningSchedule;
+    this.active = active;
+    this.estimatedDurationMinutes = estimatedDurationMinutes;
+  }
 }
