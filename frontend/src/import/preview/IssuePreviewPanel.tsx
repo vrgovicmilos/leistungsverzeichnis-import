@@ -15,7 +15,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { toErrorLike } from '../../api/client.ts'
 import type { ValidationIssue } from '../../api/types.ts'
 import { useApi } from '../../app/ApiContext.tsx'
@@ -193,13 +193,20 @@ function SheetWindow({
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 px: 1,
-                // The header row reads like Excel's: bold, on a light background.
-                ...(rowNumber === 1 && { fontWeight: 600, bgcolor: 'grey.50' }),
+                // The header row reads like Excel's: bold, on a light background. Long column names
+                // wrap at their underscores instead of being cut off.
+                ...(rowNumber === 1 && {
+                  fontWeight: 600,
+                  bgcolor: 'grey.50',
+                  whiteSpace: 'normal',
+                  overflowWrap: 'anywhere',
+                  maxWidth: 160,
+                }),
                 ...(own && { outline: `2px solid ${outline}`, outlineOffset: '-2px' }),
               }}
               title={text}
             >
-              {text}
+              {rowNumber === 1 ? breakAtUnderscores(text) : text}
             </TableCell>
           )
         })}
@@ -238,4 +245,14 @@ function SheetWindow({
       </Table>
     </Box>
   )
+}
+
+/** Allows a line break after each underscore, so `estimated_duration_minutes` wraps at words. */
+function breakAtUnderscores(text: string) {
+  return text.split(/(?<=_)/).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ))
 }

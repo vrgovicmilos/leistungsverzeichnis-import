@@ -1,5 +1,5 @@
-import { Alert, Button, Paper, Snackbar, Step, StepLabel, Stepper } from '@mui/material'
-import { useReducer, useState } from 'react'
+import { Paper, Step, StepLabel, Stepper } from '@mui/material'
+import { useReducer } from 'react'
 import { toErrorLike } from '../api/client.ts'
 import { useApi } from '../app/ApiContext.tsx'
 import type { UiKey } from '../i18n/en.ts'
@@ -23,7 +23,6 @@ export function ImportFlow({ onOpenCatalog }: { onOpenCatalog(): void }) {
   const api = useApi()
   const { t } = useI18n()
   const [state, dispatch] = useReducer(importReducer, initialImportState)
-  const [toast, setToast] = useState(false)
   const { step, job } = state
 
   async function upload(file: File) {
@@ -41,15 +40,9 @@ export function ImportFlow({ onOpenCatalog }: { onOpenCatalog(): void }) {
     try {
       const confirm = job.preview.hasRemovals && state.confirmedRemovals
       dispatch({ type: 'commitSucceeded', job: await api.commit(job.id, confirm) })
-      setToast(true)
     } catch (e) {
       dispatch({ type: 'commitFailed', error: toErrorLike(e) })
     }
-  }
-
-  function openCatalog() {
-    setToast(false)
-    onOpenCatalog()
   }
 
   const committed = job?.status === 'COMMITTED'
@@ -100,7 +93,7 @@ export function ImportFlow({ onOpenCatalog }: { onOpenCatalog(): void }) {
             error={state.commitError}
             actions={{
               onValidateAgain: () => state.file && upload(state.file),
-              onOpenCatalog: openCatalog,
+              onOpenCatalog,
               onStartOver: () => dispatch({ type: 'reset' }),
               onRetry: commit,
               onBackToPreview: () => dispatch({ type: 'backToPreview' }),
@@ -108,26 +101,6 @@ export function ImportFlow({ onOpenCatalog }: { onOpenCatalog(): void }) {
           />
         )}
       </Paper>
-
-      <Snackbar
-        open={toast}
-        autoHideDuration={8000}
-        onClose={() => setToast(false)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert
-          severity="success"
-          variant="filled"
-          onClose={() => setToast(false)}
-          action={
-            <Button color="inherit" size="small" onClick={openCatalog}>
-              {t('openCatalog')}
-            </Button>
-          }
-        >
-          {t('commitSuccess')}
-        </Alert>
-      </Snackbar>
     </>
   )
 }
