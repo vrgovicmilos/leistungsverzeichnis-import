@@ -15,5 +15,22 @@ services:
       interval: 5s
       retries: 20
 
+  backend:
+    build: backend
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/lv
+      DB_USER: lv
+      DB_PASSWORD: lv
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    build: frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
 volumes:
   mysql-data:
