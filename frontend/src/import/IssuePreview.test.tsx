@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { ImportJob, ValidationIssue } from '../api/types.ts'
 import { json, renderWithApp, stubFetch } from '../test/render.tsx'
 import { buildXlsx } from '../test/xlsx.ts'
@@ -60,6 +60,12 @@ function previewCell(ref: string): HTMLElement | null {
 }
 
 describe('import-ui: issue cell preview', () => {
+  // The grid and the panel are lazy chunks; loading them once up front keeps the first test from
+  // racing a cold import of the DataGrid (slow on CI runners) against findBy's timeout.
+  beforeAll(async () => {
+    await Promise.all([import('./IssuesGrid.tsx'), import('./preview/IssuePreviewPanel.tsx')])
+  })
+
   it('Address is shown and copied', async () => {
     const user = userEvent.setup()
     serveIssues([
