@@ -29,7 +29,17 @@ export function ImportFlow({
   async function upload(file: File) {
     dispatch({ type: 'uploadStarted', file })
     try {
-      dispatch({ type: 'uploadSucceeded', job: await api.upload(file) })
+      dispatch({ type: 'uploadSucceeded', job: await api.upload(file), file })
+    } catch (e) {
+      dispatch({ type: 'uploadFailed', error: toErrorLike(e) })
+    }
+  }
+
+  /** A file picked on the Validation step: the current result stays until the new one is in. */
+  async function reupload(file: File) {
+    dispatch({ type: 'reuploadStarted' })
+    try {
+      dispatch({ type: 'uploadSucceeded', job: await api.upload(file), file })
     } catch (e) {
       dispatch({ type: 'uploadFailed', error: toErrorLike(e) })
     }
@@ -72,10 +82,13 @@ export function ImportFlow({
         )}
         {step === 'validation' && job && (
           <ValidationStep
+            key={job.id}
             job={job}
             file={state.file}
+            upload={{ uploading: state.uploading, error: state.uploadError }}
             onContinue={() => dispatch({ type: 'continueToPreview' })}
-            onUploadAgain={() => dispatch({ type: 'reset' })}
+            onUpload={reupload}
+            onReject={(error) => dispatch({ type: 'fileRejected', error })}
           />
         )}
         {step === 'preview' && job?.preview && (

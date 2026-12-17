@@ -102,6 +102,24 @@ An `INVALID` job SHALL show a prompt to fix the file and upload it again and SHA
 - **WHEN** the Validation step shows an `INVALID` job
 - **THEN** a prompt to fix the file and upload it again is shown and there is no button to continue to the Preview
 
+### Requirement: Uploading again keeps the current result
+On the Validation step, "Upload fixed file" and "Upload another file" SHALL open the file picker directly, and a file dropped on the step (with a drop highlight) SHALL be taken the same way. The current result SHALL stay visible, with a loading indicator, until the new file's validation result replaces it. A cancelled picker SHALL change nothing; a rejected file or failed upload SHALL keep the result and show the error above it.
+
+#### Scenario: Cancelling the picker keeps the issues
+- **GIVEN** the Validation step of an `INVALID` job with issues
+- **WHEN** the user clicks "Upload fixed file" and cancels the picker
+- **THEN** the same issues are shown and no upload request is sent
+
+#### Scenario: A rejected file keeps the old result and shows the error
+- **GIVEN** the Validation step of an `INVALID` job with issues
+- **WHEN** the user picks a file that is not `.xlsx`
+- **THEN** a message says only .xlsx files are accepted, the issues stay visible and no upload request is sent
+
+#### Scenario: A valid new file replaces the result
+- **GIVEN** the Validation step of an `INVALID` job with issues
+- **WHEN** the user picks a valid `.xlsx` file
+- **THEN** the Validation step shows the new job's valid result and the stepper shows its summary
+
 ### Requirement: Preview of the changes
 The Preview step SHALL show, for area types, categories and performance types, the counts of created, updated, unchanged and removed records. The lists SHALL be collapsed by default; an updated record SHALL list each changed field as field: from → to, with empty values shown as a dash; removed records SHALL be highlighted as removals. An expanded list SHALL show at most 200 names and the number of further ones.
 

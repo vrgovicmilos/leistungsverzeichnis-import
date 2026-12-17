@@ -1,13 +1,24 @@
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import DownloadIcon from '@mui/icons-material/Download'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
-import { Alert, Box, Button, LinearProgress, Stack, Typography } from '@mui/material'
-import { lazy, Suspense, useState } from 'react'
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  LinearProgress,
+  Stack,
+  Typography,
+} from '@mui/material'
+import { alpha } from '@mui/material/styles'
+import { lazy, Suspense, useRef, useState } from 'react'
+import type { DragEvent } from 'react'
 import { downloadBlob, toErrorLike } from '../api/client.ts'
 import type { Check, ImportJob, ValidationIssue } from '../api/types.ts'
 import { useApi } from '../app/ApiContext.tsx'
 import type { ErrorLike } from '../i18n/format.ts'
 import { useI18n } from '../i18n/context.ts'
+import { takeFile } from './checkFile.ts'
 import { buildIssueReport, fetchAllIssues, reportFileName } from './report.ts'
 import { ValidationSummary } from './ValidationSummary.tsx'
 
@@ -27,13 +38,18 @@ const ALERT_SX = {
 export function ValidationStep({
   job,
   file,
+  upload,
   onContinue,
-  onUploadAgain,
+  onUpload,
+  onReject,
 }: {
   job: ImportJob
   file: File | null
+  /** A file picked here: `uploading` while it is checked, `error` when it was rejected. */
+  upload: { uploading: boolean; error: ErrorLike | null }
   onContinue(): void
-  onUploadAgain(): void
+  onUpload(file: File): void
+  onReject(error: ErrorLike): void
 }) {
   const api = useApi()
   const i18n = useI18n()
@@ -44,6 +60,32 @@ export function ValidationStep({
   const [openIssue, setOpenIssue] = useState<ValidationIssue | null>(null)
   const { errors, warnings, byCheck } = job.issueSummary
   const valid = job.status === 'VALID'
+  const input = useRef<HTMLInputElement>(null)
+  const [dragging, setDragging] = useState(false)
+  const { uploading } = upload
+
+  // Picking or dropping a file uploads it in place: this result stays until the new one is in.
+  function pickFile() {
+    if (!uploading) input.current?.click()
+  }
+
+  function onDragOver(event: DragEvent) {
+    event.preventDefault()
+    if (!uploading) setDragging(true)
+  }
+
+  function onDragLeave(event: DragEvent) {
+    // Moving between child elements fires dragleave too; only leaving the step ends the drag.
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false)
+  }
+
+  function onDrop(event: DragEvent) {
+    event.preventDefault()
+    setDragging(false)
+    if (!uploading) takeFile(event.dataTransfer.files, onUpload, onReject)
+  }
+
+  const uploadIcon = uploading ? <CircularProgress size={16} color="inherit" /> : undefined
 
   async function downloadReport() {
     setReportError(null)
@@ -62,10 +104,49 @@ export function ValidationStep({
   }
 
   return (
-    <Stack spacing={3}>
+    <Stack
+      spacing={3}
+      data-testid="validation-drop-zone"
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      sx={(theme) => ({
+        position: 'relative',
+        borderRadius: 2,
+        outline: dragging ? `2px dashed ${theme.palette.primary.main}` : 'none',
+        outlineOffset: 8,
+        bgcolor: dragging ? alpha(theme.palette.primary.main, 0.04) : 'transparent',
+        transition: 'background-color 120ms',
+      })}
+    >
+      <input
+        ref={input}
+        type="file"
+        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        aria-label={t('uploadChoose')}
+        hidden
+        onChange={(event) => {
+          takeFile(event.currentTarget.files, onUpload, onReject)
+          event.currentTarget.value = ''
+        }}
+      />
       <Typography color="text.secondary">
-        {t('validationFile', { fileName: job.fileName })}
+        {dragging ? t('uploadDropNow') : t('validationFile', { fileName: job.fileName })}
       </Typography>
+
+      {uploading && (
+        <Stack spacing={1} role="status">
+          <Typography variant="body2" color="text.secondary">
+            {t('uploadingNext')}
+          </Typography>
+          <LinearProgress />
+        </Stack>
+      )}
+      {upload.error && !uploading && (
+        <Alert severity="error" sx={ALERT_SX}>
+          {errorMessage(upload.error)}
+        </Alert>
+      )}
 
       {/* The next action sits next to the message that explains it. */}
       {valid ? (
@@ -74,10 +155,20 @@ export function ValidationStep({
           sx={ALERT_SX}
           action={
             <Stack direction="row" spacing={1}>
-              <Button color="inherit" onClick={onUploadAgain}>
+              <Button
+                color="inherit"
+                onClick={pickFile}
+                disabled={uploading}
+                startIcon={uploadIcon}
+              >
                 {t('uploadOther')}
               </Button>
-              <Button variant="contained" endIcon={<ArrowForwardIcon />} onClick={onContinue}>
+              <Button
+                variant="contained"
+                endIcon={<ArrowForwardIcon />}
+                onClick={onContinue}
+                disabled={uploading}
+              >
                 {t('continuePreview')}
               </Button>
             </Stack>
@@ -93,8 +184,9 @@ export function ValidationStep({
             <Button
               variant="contained"
               color="error"
-              startIcon={<UploadFileIcon />}
-              onClick={onUploadAgain}
+              startIcon={uploadIcon ?? <UploadFileIcon />}
+              onClick={pickFile}
+              disabled={uploading}
             >
               {t('uploadFixed')}
             </Button>

@@ -24,6 +24,7 @@ const ui = {
   uploadLimits: 'One .xlsx file, up to 5 MB.',
   uploadDropNow: 'Drop the file to upload it',
   uploading: 'Checking {fileName} …',
+  uploadingNext: 'Checking the new file … the current result stays until it is done.',
   downloadCatalog: 'Download current catalog',
   downloadCatalogHint:
     'Start from the current catalog or, if it is empty, from a blank template with all sheets and columns.',

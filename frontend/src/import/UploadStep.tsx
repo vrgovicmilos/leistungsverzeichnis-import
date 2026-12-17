@@ -6,7 +6,7 @@ import type { DragEvent } from 'react'
 import { DownloadCatalogButton } from '../app/DownloadCatalogButton.tsx'
 import type { ErrorLike } from '../i18n/format.ts'
 import { useI18n } from '../i18n/context.ts'
-import { checkFile } from './checkFile.ts'
+import { takeFile } from './checkFile.ts'
 
 export function UploadStep({
   uploading,
@@ -26,15 +26,7 @@ export function UploadStep({
   const [dragging, setDragging] = useState(false)
 
   function take(files: FileList | null) {
-    if (!files || files.length === 0) return
-    if (files.length > 1) {
-      onReject({ code: 'CLIENT_MULTIPLE_FILES', params: {} })
-      return
-    }
-    const file = files[0]
-    const problem = checkFile(file)
-    if (problem) onReject(problem)
-    else onAccept(file)
+    takeFile(files, onAccept, onReject)
   }
 
   function onDragOver(event: DragEvent) {

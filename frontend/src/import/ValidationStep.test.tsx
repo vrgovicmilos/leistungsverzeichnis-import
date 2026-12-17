@@ -30,7 +30,9 @@ describe('import-ui: invalid files stop at validation', () => {
         job={job({ status: 'INVALID', issueSummary: { errors: 3, warnings: 0, byCheck: [] } })}
         file={null}
         onContinue={() => {}}
-        onUploadAgain={() => {}}
+        upload={{ uploading: false, error: null }}
+        onUpload={() => {}}
+        onReject={() => {}}
       />,
     )
     const banner = screen.getByRole('alert')
@@ -40,7 +42,14 @@ describe('import-ui: invalid files stop at validation', () => {
 
   it('Valid job continues from its banner', () => {
     renderWithApp(
-      <ValidationStep job={job({})} file={null} onContinue={() => {}} onUploadAgain={() => {}} />,
+      <ValidationStep
+        job={job({})}
+        file={null}
+        onContinue={() => {}}
+        upload={{ uploading: false, error: null }}
+        onUpload={() => {}}
+        onReject={() => {}}
+      />,
     )
     const banner = screen.getByRole('alert')
     expect(within(banner).getByRole('button', { name: 'Continue to preview' })).toBeVisible()

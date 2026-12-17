@@ -24,6 +24,7 @@ export const de: Messages = {
     uploadLimits: 'Eine .xlsx-Datei, höchstens 5 MB.',
     uploadDropNow: 'Datei loslassen, um sie hochzuladen',
     uploading: '{fileName} wird geprüft …',
+    uploadingNext: 'Die neue Datei wird geprüft … das aktuelle Ergebnis bleibt bis dahin sichtbar.',
     downloadCatalog: 'Aktuellen Katalog herunterladen',
     downloadCatalogHint:
       'Beginnen Sie mit dem aktuellen Katalog oder, wenn er leer ist, mit einer leeren Vorlage mit allen Blättern und Spalten.',

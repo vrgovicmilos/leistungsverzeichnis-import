@@ -22,7 +22,8 @@ export interface ImportState {
 export type ImportAction =
   | { type: 'fileRejected'; error: ErrorLike }
   | { type: 'uploadStarted'; file: File }
-  | { type: 'uploadSucceeded'; job: ImportJob }
+  | { type: 'reuploadStarted' }
+  | { type: 'uploadSucceeded'; job: ImportJob; file: File }
   | { type: 'uploadFailed'; error: ErrorLike }
   | { type: 'continueToPreview' }
   | { type: 'backToValidation' }
@@ -46,8 +47,10 @@ export const initialImportState: ImportState = {
 
 export function importReducer(state: ImportState, action: ImportAction): ImportState {
   switch (action.type) {
+    // A rejected or failed upload keeps the step and its result, so a file picked again on the
+    // Validation step does not lose the issues still being fixed.
     case 'fileRejected':
-      return { ...state, step: 'upload', uploadError: action.error }
+      return { ...state, uploadError: action.error }
     case 'uploadStarted':
       return {
         ...initialImportState,
@@ -55,10 +58,17 @@ export function importReducer(state: ImportState, action: ImportAction): ImportS
         file: action.file,
         uploading: true,
       }
+    case 'reuploadStarted':
+      return { ...state, uploading: true, uploadError: null }
     case 'uploadSucceeded':
-      return { ...state, step: 'validation', job: action.job, uploading: false }
+      return {
+        ...initialImportState,
+        step: 'validation',
+        file: action.file,
+        job: action.job,
+      }
     case 'uploadFailed':
-      return { ...state, step: 'upload', uploading: false, uploadError: action.error }
+      return { ...state, uploading: false, uploadError: action.error }
     case 'continueToPreview':
       // Only a valid job has a preview; errors block the way to the import.
       return state.job?.status === 'VALID' && state.job.preview

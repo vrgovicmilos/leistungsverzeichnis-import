@@ -51,7 +51,14 @@ function serveIssues(pages: ValidationIssue[][]) {
 
 function renderStep(job: ImportJob, file: File | null) {
   renderWithApp(
-    <ValidationStep job={job} file={file} onContinue={() => {}} onUploadAgain={() => {}} />,
+    <ValidationStep
+      job={job}
+      file={file}
+      onContinue={() => {}}
+      upload={{ uploading: false, error: null }}
+      onUpload={() => {}}
+      onReject={() => {}}
+    />,
   )
 }
 

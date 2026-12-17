@@ -17,3 +17,19 @@ export function checkFile(file: File): ErrorLike | null {
   }
   return null
 }
+
+/** Passes a single acceptable file to `onAccept`, else the reason to `onReject`; none is a no-op. */
+export function takeFile(
+  files: FileList | null,
+  onAccept: (file: File) => void,
+  onReject: (error: ErrorLike) => void,
+) {
+  if (!files || files.length === 0) return
+  if (files.length > 1) {
+    onReject({ code: 'CLIENT_MULTIPLE_FILES', params: {} })
+    return
+  }
+  const problem = checkFile(files[0])
+  if (problem) onReject(problem)
+  else onAccept(files[0])
+}
