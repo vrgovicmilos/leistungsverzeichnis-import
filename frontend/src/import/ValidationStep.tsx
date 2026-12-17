@@ -148,32 +148,10 @@ export function ValidationStep({
         </Alert>
       )}
 
-      {/* The next action sits next to the message that explains it. */}
+      {/* The fix for an invalid file sits next to the message that explains it; step navigation
+          stays at the bottom right, as on every step. */}
       {valid ? (
-        <Alert
-          severity={warnings > 0 ? 'warning' : 'success'}
-          sx={ALERT_SX}
-          action={
-            <Stack direction="row" spacing={1}>
-              <Button
-                color="inherit"
-                onClick={pickFile}
-                disabled={uploading}
-                startIcon={uploadIcon}
-              >
-                {t('uploadOther')}
-              </Button>
-              <Button
-                variant="contained"
-                endIcon={<ArrowForwardIcon />}
-                onClick={onContinue}
-                disabled={uploading}
-              >
-                {t('continuePreview')}
-              </Button>
-            </Stack>
-          }
-        >
+        <Alert severity={warnings > 0 ? 'warning' : 'success'}>
           {warnings > 0 ? t('validationValidWithWarnings') : t('validationValid')}
         </Alert>
       ) : (
@@ -253,6 +231,23 @@ export function ValidationStep({
         </Stack>
       ) : (
         <Typography color="text.secondary">{t('noIssues')}</Typography>
+      )}
+
+      {valid && (
+        <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
+          <Button onClick={pickFile} disabled={uploading} startIcon={uploadIcon}>
+            {t('uploadOther')}
+          </Button>
+          <Button
+            variant="contained"
+            size="large"
+            endIcon={<ArrowForwardIcon />}
+            onClick={onContinue}
+            disabled={uploading}
+          >
+            {t('continuePreview')}
+          </Button>
+        </Stack>
       )}
     </Stack>
   )

@@ -40,20 +40,22 @@ describe('import-ui: invalid files stop at validation', () => {
     expect(screen.queryByRole('button', { name: 'Continue to preview' })).toBeNull()
   })
 
-  it('Valid job continues from its banner', () => {
+  it('Valid job continues from the bottom of the step', () => {
     renderWithApp(
       <ValidationStep
         job={job({})}
         file={null}
-        onContinue={() => {}}
         upload={{ uploading: false, error: null }}
+        onContinue={() => {}}
         onUpload={() => {}}
         onReject={() => {}}
       />,
     )
     const banner = screen.getByRole('alert')
-    expect(within(banner).getByRole('button', { name: 'Continue to preview' })).toBeVisible()
-    expect(within(banner).getByRole('button', { name: 'Upload another file' })).toBeVisible()
+    expect(within(banner).queryByRole('button')).toBeNull()
+    const buttons = screen.getAllByRole('button').map((button) => button.textContent)
+    // Secondary text button first, the primary step navigation last (bottom right).
+    expect(buttons.slice(-2)).toEqual(['Upload another file', 'Continue to preview'])
   })
 })
 
