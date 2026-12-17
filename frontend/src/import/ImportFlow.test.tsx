@@ -72,6 +72,27 @@ describe('import-ui: preview and commit', () => {
     expect(screen.getByRole('button', { name: 'Choose file' })).toBeVisible()
   })
 
+  it('Unreadable file falls back to the list view', async () => {
+    const preview: ImportPreview = {
+      areaTypes: { ...NOTHING, unchanged: 5 },
+      categories: { ...NOTHING, unchanged: 7 },
+      performanceTypes: { ...NOTHING, unchanged: 11, removed: ['Regale abstauben'] },
+      hasRemovals: true,
+    }
+    const fetchMock = stubFetch(() => json(validJob('job-1', preview), 201))
+    const user = userEvent.setup()
+    renderWithApp(<ImportFlow onOpenCatalog={() => {}} />)
+
+    await uploadAndContinue(user, new File(['x'], 'valid-changed.xlsx'))
+
+    await user.click(await screen.findByRole('button', { name: 'Removed (1)' }))
+    expect(screen.getByText('Regale abstauben')).toBeVisible()
+    expect(screen.getAllByText('Removed: 1')).toHaveLength(1)
+    expect(document.querySelector('table')).toBeNull()
+    // The catalog is not asked for when the file can't be read.
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).not.toContain('/api/catalog')
+  })
+
   it('Stale preview offers validating again', async () => {
     const preview: ImportPreview = {
       areaTypes: { ...NOTHING, created: ['Büro'] },

@@ -24,6 +24,8 @@ import { ENTITY_TYPES, SCHEDULES } from '../api/types.ts'
 import type { CleaningSchedule, EntityPreview, EntityType, ImportPreview } from '../api/types.ts'
 import type { I18n } from '../i18n/context.ts'
 import { useI18n } from '../i18n/context.ts'
+import { PreviewSheets } from './preview/PreviewSheets.tsx'
+import { usePreviewSheets } from './preview/usePreviewSheets.ts'
 
 /** An expanded list renders at most this many entries; a first import can create 10,000. */
 export const PREVIEW_LIST_LIMIT = 200
@@ -34,6 +36,7 @@ function removalCount(preview: ImportPreview): number {
 
 export function PreviewStep({
   preview,
+  file,
   confirmed,
   onConfirm,
   onBack,
@@ -41,6 +44,8 @@ export function PreviewStep({
   onStartOver,
 }: {
   preview: ImportPreview
+  /** The uploaded file, for the sheet view; without it the lists are shown. */
+  file: File | null
   confirmed: boolean
   onConfirm(confirmed: boolean): void
   onBack(): void
@@ -48,6 +53,9 @@ export function PreviewStep({
   onStartOver(): void
 }) {
   const { t } = useI18n()
+  const sheets = usePreviewSheets(file, preview)
+  // The lists are the fallback when the file or the catalog can't be read here.
+  const lists = sheets.state === 'unavailable'
   const removals = removalCount(preview)
   const noChanges = ENTITY_TYPES.every(
     (type) =>
@@ -59,9 +67,10 @@ export function PreviewStep({
     <Stack spacing={3}>
       <Typography variant="h6">{t('previewTitle')}</Typography>
       {noChanges && <Alert severity="info">{t('previewNoChanges')}</Alert>}
-      {ENTITY_TYPES.map((type) => (
-        <EntityCard key={type} type={type} preview={preview[type]} />
-      ))}
+      {/* The list view is the fallback; with the sheet view each sheet heading holds its counts. */}
+      {lists &&
+        ENTITY_TYPES.map((type) => <EntityCard key={type} type={type} preview={preview[type]} />)}
+      <PreviewSheets preview={preview} sheets={sheets} />
 
       {preview.hasRemovals && (
         <Alert severity="warning" icon={<RemoveCircleOutlinedIcon />}>

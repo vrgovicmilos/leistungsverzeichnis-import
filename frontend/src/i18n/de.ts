@@ -80,6 +80,16 @@ export const de: Messages = {
     previewUnchanged: 'Unverändert',
     previewRemoved: 'Entfernt',
     previewMore: '… und {count} weitere',
+    sheetDiffHint:
+      'Die Blätter Ihrer Datei mit markierten Änderungen. Die Zeilennummern sind die aus Excel.',
+    legendNew: 'Neue Zeile',
+    legendChanged: 'Geänderter Wert: alt durchgestrichen, neu daneben',
+    legendRemoved: 'Entfernte Zeile',
+    showUnchanged: '{count} unveränderte Zeilen anzeigen',
+    hideUnchanged: 'Unveränderte Zeilen ausblenden',
+    sheetHeadingLabel: '({label})',
+    countChip: '{label}: {count}',
+    sheetDiffNothing: 'Keine Änderungen in diesem Blatt.',
     chipsMore: '+{count} weitere',
     previewNoChanges: 'Keine Änderungen: Der Katalog entspricht bereits der Datei.',
     previewRemovalsWarning:

@@ -7,15 +7,10 @@ import {
   IconButton,
   LinearProgress,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
   Typography,
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toErrorLike } from '../../api/client.ts'
 import type { ValidationIssue } from '../../api/types.ts'
 import { useApi } from '../../app/ApiContext.tsx'
@@ -26,6 +21,8 @@ import { loadFormulaValues } from './formulaIssues.ts'
 import type { FormulaValues } from './formulaIssues.ts'
 import { cellText, columnIndex, columnLetter, readFileSheet } from './sheetReader.ts'
 import type { SheetRows } from './sheetReader.ts'
+import { SheetTable } from './SheetTable.tsx'
+import type { SheetCell, SheetTableRow } from './SheetTable.tsx'
 
 /** Rows shown above and below the issue's row. */
 const CONTEXT_ROWS = 2
@@ -161,98 +158,29 @@ function SheetWindow({
       ),
     [rows, issueColumn],
   )
-  const letters = Array.from({ length: width }, (_, i) => columnLetter(i))
   // Row 1 (the header) is always pinned on top; the window continues from row 2 at the earliest.
   const from = Math.max(2, first)
   const rowNumbers = Array.from({ length: Math.max(0, last - from + 1) }, (_, i) => from + i)
-  const skipped = from > 2
 
-  const head = { bgcolor: 'grey.100', color: 'text.secondary', fontWeight: 600, px: 1 }
-
-  function renderRow(rowNumber: number) {
-    return (
-      <TableRow key={rowNumber}>
-        <TableCell component="th" scope="row" align="right" sx={head}>
-          {rowNumber}
-        </TableCell>
-        {letters.map((letter, col) => {
-          const cell = `${letter}${rowNumber}`
-          const own = rowNumber === issueRow && (issueColumn === null || issueColumn === col)
-          const clicked = own && issueColumn === col
-          const text = clicked
-            ? (issue.value ?? '')
-            : (formulas.get(`${sheet}!${cell}`) ?? cellText(rows[rowNumber - 1]?.[col] ?? null))
-          return (
-            <TableCell
-              key={letter}
-              data-cell={cell}
-              data-outlined={own || undefined}
-              sx={{
-                whiteSpace: 'pre',
-                maxWidth: 220,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                px: 1,
-                // The header row reads like Excel's: bold, on a light background. Long column names
-                // wrap at their underscores instead of being cut off.
-                ...(rowNumber === 1 && {
-                  fontWeight: 600,
-                  bgcolor: 'grey.50',
-                  whiteSpace: 'normal',
-                  overflowWrap: 'anywhere',
-                  maxWidth: 160,
-                }),
-                ...(own && { outline: `2px solid ${outline}`, outlineOffset: '-2px' }),
-              }}
-              title={text}
-            >
-              {rowNumber === 1 ? breakAtUnderscores(text) : text}
-            </TableCell>
-          )
-        })}
-      </TableRow>
-    )
+  function cells(rowNumber: number): SheetCell[] {
+    return Array.from({ length: width }, (_, col) => {
+      const address = `${columnLetter(col)}${rowNumber}`
+      const own = rowNumber === issueRow && (issueColumn === null || issueColumn === col)
+      const clicked = own && issueColumn === col
+      const text = clicked
+        ? (issue.value ?? '')
+        : (formulas.get(`${sheet}!${address}`) ?? cellText(rows[rowNumber - 1]?.[col] ?? null))
+      return { text, address, outline: own ? outline : undefined }
+    })
   }
 
-  return (
-    <Box sx={{ overflowX: 'auto', border: 1, borderColor: 'divider' }}>
-      <Table size="small" sx={{ '& td, & th': { border: 1, borderColor: 'divider' } }}>
-        <TableHead>
-          <TableRow>
-            <TableCell sx={head} />
-            {letters.map((letter) => (
-              <TableCell key={letter} align="center" sx={head}>
-                {letter}
-              </TableCell>
-            ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {renderRow(1)}
-          {skipped && (
-            <TableRow data-separator>
-              <TableCell
-                colSpan={width + 1}
-                align="center"
-                sx={{ py: 0, lineHeight: 1.2, color: 'text.secondary', bgcolor: 'grey.50' }}
-              >
-                …
-              </TableCell>
-            </TableRow>
-          )}
-          {rowNumbers.map(renderRow)}
-        </TableBody>
-      </Table>
-    </Box>
-  )
-}
+  const tableRows: SheetTableRow[] = rowNumbers.map((n) => ({
+    kind: 'cells',
+    key: String(n),
+    label: String(n),
+    cells: cells(n),
+  }))
+  if (from > 2) tableRows.unshift({ kind: 'note', key: 'skipped', text: '…' })
 
-/** Allows a line break after each underscore, so `estimated_duration_minutes` wraps at words. */
-function breakAtUnderscores(text: string) {
-  return text.split(/(?<=_)/).map((part, i) => (
-    <Fragment key={i}>
-      {i > 0 && <wbr />}
-      {part}
-    </Fragment>
-  ))
+  return <SheetTable width={width} header={{ label: '1', cells: cells(1) }} rows={tableRows} />
 }

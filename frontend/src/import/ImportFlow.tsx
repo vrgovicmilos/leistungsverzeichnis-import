@@ -94,6 +94,7 @@ export function ImportFlow({
         {step === 'preview' && job?.preview && (
           <PreviewStep
             preview={job.preview}
+            file={state.file}
             confirmed={state.confirmedRemovals}
             onConfirm={(confirmed) => dispatch({ type: 'confirmRemovals', confirmed })}
             onBack={() => dispatch({ type: 'backToValidation' })}
