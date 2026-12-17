@@ -1,0 +1,122 @@
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
+import DownloadIcon from '@mui/icons-material/Download'
+import { Alert, Box, Button, LinearProgress, Stack, Typography } from '@mui/material'
+import { lazy, Suspense, useState } from 'react'
+import { downloadBlob, toErrorLike } from '../api/client.ts'
+import type { Check, ImportJob } from '../api/types.ts'
+import { useApi } from '../app/ApiContext.tsx'
+import type { ErrorLike } from '../i18n/format.ts'
+import { useI18n } from '../i18n/context.ts'
+import { buildIssueReport, fetchAllIssues, reportFileName } from './report.ts'
+import { ValidationSummary } from './ValidationSummary.tsx'
+
+// The DataGrid is the largest dependency and only needed for files with issues.
+const IssuesGrid = lazy(() =>
+  import('./IssuesGrid.tsx').then((module) => ({ default: module.IssuesGrid })),
+)
+
+export function ValidationStep({
+  job,
+  onContinue,
+  onUploadAgain,
+}: {
+  job: ImportJob
+  onContinue(): void
+  onUploadAgain(): void
+}) {
+  const api = useApi()
+  const i18n = useI18n()
+  const { t, messages, errorMessage } = i18n
+  const [check, setCheck] = useState<Check | null>(null)
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  const [reportError, setReportError] = useState<ErrorLike | null>(null)
+  const { errors, warnings, byCheck } = job.issueSummary
+  const valid = job.status === 'VALID'
+
+  async function downloadReport() {
+    setReportError(null)
+    setProgress({ done: 0, total: errors + warnings })
+    try {
+      const issues = await fetchAllIssues(api, job.id, (done, total) =>
+        setProgress({ done, total }),
+      )
+      const blob = await buildIssueReport(issues, i18n)
+      downloadBlob(blob, reportFileName(job.fileName, i18n))
+    } catch (e) {
+      setReportError(toErrorLike(e))
+    } finally {
+      setProgress(null)
+    }
+  }
+
+  return (
+    <Stack spacing={3}>
+      <Typography color="text.secondary">
+        {t('validationFile', { fileName: job.fileName })}
+      </Typography>
+
+      {valid ? (
+        <Alert severity={warnings > 0 ? 'warning' : 'success'}>
+          {warnings > 0 ? t('validationValidWithWarnings') : t('validationValid')}
+        </Alert>
+      ) : (
+        <Alert severity="error">{t('validationInvalid')}</Alert>
+      )}
+
+      <Box>
+        <Typography variant="h6" gutterBottom>
+          {t('summaryTitle')}
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {t('summaryHint')}
+        </Typography>
+        <ValidationSummary byCheck={byCheck} selectedCheck={check} onSelect={setCheck} />
+      </Box>
+
+      {errors + warnings > 0 ? (
+        <Stack spacing={1.5}>
+          <Stack
+            direction="row"
+            spacing={2}
+            sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+          >
+            <Typography variant="body2" color="text.secondary">
+              {check ? t('filterActive', { check: messages.checks[check] }) : ''}
+            </Typography>
+            <Stack direction="row" spacing={1}>
+              {check && <Button onClick={() => setCheck(null)}>{t('showAll')}</Button>}
+              <Button
+                variant="outlined"
+                startIcon={<DownloadIcon />}
+                onClick={downloadReport}
+                disabled={progress !== null}
+              >
+                {progress
+                  ? t('reportPreparing', { done: progress.done, total: progress.total })
+                  : t('downloadReport')}
+              </Button>
+            </Stack>
+          </Stack>
+          {reportError && <Alert severity="error">{errorMessage(reportError)}</Alert>}
+          {/* A new key per filter starts the grid again on its first page. */}
+          <Suspense fallback={<LinearProgress />}>
+            <IssuesGrid key={check ?? 'all'} jobId={job.id} check={check} />
+          </Suspense>
+        </Stack>
+      ) : (
+        <Typography color="text.secondary">{t('noIssues')}</Typography>
+      )}
+
+      <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
+        <Button variant={valid ? 'text' : 'contained'} onClick={onUploadAgain}>
+          {valid ? t('uploadOther') : t('uploadFixed')}
+        </Button>
+        {valid && (
+          <Button variant="contained" endIcon={<ArrowForwardIcon />} onClick={onContinue}>
+            {t('continuePreview')}
+          </Button>
+        )}
+      </Stack>
+    </Stack>
+  )
+}

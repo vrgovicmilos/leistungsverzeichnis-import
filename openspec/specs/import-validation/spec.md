@@ -70,12 +70,12 @@ A blank `name` in any sheet, a blank `cleaning_area_type` in `Categories` and a 
 - **THEN** each case produces `VALUE_REQUIRED` at that row and column
 
 ### Requirement: Formulas are rejected
-Every cell SHALL hold a plain value. A formula cell SHALL produce the ERROR `FORMULA_NOT_ALLOWED` with check FORMAT, value the cached result as displayed and `params.formula` the formula text; the field is treated as invalid.
+Every cell SHALL hold a plain value. A formula cell SHALL produce the ERROR `FORMULA_NOT_ALLOWED` with check FORMAT, value the formula as Excel's formula bar shows it (`=` followed by the formula text) and `params.formula` the formula text; the field is treated as invalid.
 
 #### Scenario: Formula cell is rejected
 - **GIVEN** a `Categories` row whose `sort_order` is the formula `=1+2`
 - **WHEN** it is validated
-- **THEN** the issue is `FORMULA_NOT_ALLOWED` with value `3` and `params.formula` `1+2`
+- **THEN** the issue is `FORMULA_NOT_ALLOWED` with value `=1+2` and `params.formula` `1+2`
 
 ### Requirement: Field formats
 With check FORMAT and severity ERROR: `sort_order` and `estimated_duration_minutes` SHALL be whole numbers within the 32-bit integer range, given as an Excel number without fraction or as text of digits, else `INTEGER_INVALID`; a duration ≤ 0 gives `VALUE_NOT_POSITIVE`; `cleaning_schedule` SHALL be DAILY, WEEKLY, BIWEEKLY or MONTHLY ignoring case, else `SCHEDULE_INVALID`; `active` SHALL be an Excel boolean or true/false/ja/nein/wahr/falsch ignoring case, else `BOOLEAN_INVALID`.

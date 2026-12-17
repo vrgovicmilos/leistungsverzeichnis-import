@@ -132,13 +132,18 @@ public class ImportValidator {
                   sheet,
                   row.rowNumber(),
                   new IssueColumn(cell.column(), cell.letter()),
-                  cell.displayed(),
+                  originalValue(cell),
                   invalid.params()));
           return new ParsedCell(cell, null, true);
         }
       }
     }
     return new ParsedCell(cell, value, false);
+  }
+
+  /** The cell as the user typed it: a formula as in Excel's formula bar, else as displayed. */
+  private static String originalValue(RawCell cell) {
+    return cell.kind() == RawCell.Kind.FORMULA ? "=" + cell.formula() : cell.displayed();
   }
 
   private static ImportDraft draft(ParsedWorkbook parsed) {

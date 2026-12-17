@@ -54,7 +54,7 @@ class FieldRulesTest {
     assertThat(issues(result, IssueCode.FORMULA_NOT_ALLOWED))
         .singleElement()
         .satisfies(issue -> {
-          assertThat(issue.value()).isEqualTo("3");
+          assertThat(issue.value()).isEqualTo("=1+2");
           assertThat(issue.params()).isEqualTo(Map.of("formula", "1+2"));
           assertThat(issue.column().name()).isEqualTo("sort_order");
         });

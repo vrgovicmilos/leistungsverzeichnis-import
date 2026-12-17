@@ -12,7 +12,9 @@ docker compose up -d --wait mysql
 (cd frontend && npm ci && npm run dev)
 ```
 
-Open http://localhost:5173. The backend runs on port 8080.
+Open http://localhost:5173. The backend runs on port 8080; the Vite dev server forwards `/api` to it.
+
+The UI (German or English, chosen in the app bar and remembered in the browser) walks through Upload → Validation → Preview → Import and shows the tenant's catalog. The tenant selector (1 or 2) is a demo aid that sets `X-Tenant-Id`; it is not access control.
 
 Every API request acts for one tenant, taken from the `X-Tenant-Id` header (a positive whole number). Without the header the backend uses tenant 1; there is no authentication. To list a tenant's catalog:
 
@@ -74,7 +76,7 @@ Error responses are RFC 9457 problem details with a `code` and `params`:
 
 ```bash
 (cd backend && ./mvnw -B verify)   # unit and integration tests, MySQL via Testcontainers
-(cd frontend && npm run format:check && npm run build)
+(cd frontend && npm run format:check && npm run build && npm test)   # Vitest + Testing Library
 ```
 
 ## Decisions & non-goals
