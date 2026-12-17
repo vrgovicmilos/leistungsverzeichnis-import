@@ -89,6 +89,7 @@ export const de: Messages = {
     hideUnchanged: 'Unveränderte Zeilen ausblenden',
     sheetHeadingLabel: '({label})',
     countChip: '{label}: {count}',
+    previewMoreRemoved: '… und {count} weitere entfernte',
     sheetDiffNothing: 'Keine Änderungen in diesem Blatt.',
     chipsMore: '+{count} weitere',
     previewNoChanges: 'Keine Änderungen: Der Katalog entspricht bereits der Datei.',

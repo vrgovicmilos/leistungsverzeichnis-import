@@ -19,6 +19,33 @@ describe('import-ui: sheet view of the preview', () => {
     expect(diff.more).toBe(50)
   })
 
+  it('Removed rows stay visible after more than 200 new rows', () => {
+    const names = Array.from({ length: 250 }, (_, i) => `Leistung ${i + 1}`)
+    const rows: SheetRows = [['name', 'cleaning_category'], ...names.map((n) => [n, 'Boden'])]
+    const removed = ['Alt 1', 'Alt 2', 'Alt 3']
+
+    const diff = buildSheetDiff(rows, { ...NOTHING, created: names, removed }, [])
+
+    expect(diff.rows).toHaveLength(200)
+    expect(diff.more).toBe(50)
+    expect(diff.removed.map((row) => [row.rowNumber, row.kind, row.cells[0].text])).toEqual(
+      removed.map((name) => [null, 'removed', name]),
+    )
+    expect(diff.moreRemoved).toBe(0)
+  })
+
+  it('More than 200 removed rows are capped on their own', () => {
+    const removed = Array.from({ length: 250 }, (_, i) => `Alt ${i + 1}`)
+    const rows: SheetRows = [['name', 'cleaning_category']]
+
+    const diff = buildSheetDiff(rows, { ...NOTHING, removed }, [])
+
+    expect(diff.rows).toHaveLength(0)
+    expect(diff.removed).toHaveLength(200)
+    expect(diff.removed[199].cells[0].text).toBe('Alt 200')
+    expect(diff.moreRemoved).toBe(50)
+  })
+
   it('Rows keep file order with removed rows last', () => {
     const rows: SheetRows = [
       ['name', 'code', 'sort_order', 'cleaning_area_type'],
@@ -38,13 +65,13 @@ describe('import-ui: sheet view of the preview', () => {
 
     const diff = buildSheetDiff(rows, preview, catalog, { showUnchanged: true })
 
-    expect(diff.rows.map((row) => [row.rowNumber, row.kind])).toEqual([
+    expect([...diff.rows, ...diff.removed].map((row) => [row.rowNumber, row.kind])).toEqual([
       [2, 'new'],
       [3, 'unchanged'],
       [4, 'changed'],
       [null, 'removed'],
     ])
-    expect(diff.rows[3].cells.map((cell) => cell.text)).toEqual([
+    expect(diff.removed[0].cells.map((cell) => cell.text)).toEqual([
       'Verbrauchsmaterial',
       '',
       '6',

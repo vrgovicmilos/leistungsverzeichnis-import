@@ -86,6 +86,7 @@ const ui = {
   hideUnchanged: 'Hide unchanged rows',
   sheetHeadingLabel: '',
   countChip: '{label}: {count}',
+  previewMoreRemoved: '… and {count} more removed',
   sheetDiffNothing: 'No changes in this sheet.',
   chipsMore: '+{count} more',
   previewNoChanges: 'No changes: the catalog already matches the file.',

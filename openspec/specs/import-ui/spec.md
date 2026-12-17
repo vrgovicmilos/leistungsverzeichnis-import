@@ -168,18 +168,31 @@ Each name in a type's `removed` list SHALL be shown after the file's rows of tha
 - **WHEN** the Preview step is shown
 - **THEN** the last row of the Categories table is numbered "—", struck through on red, and holds "Verbrauchsmaterial auffüllen", `VERBRAUCH`, 6 and "Sanitär" in their columns
 
-### Requirement: Unchanged rows hidden and long sheets capped
-File rows that are neither new nor changed SHALL be hidden by default, and a sheet without changes SHALL show only "No changes in this sheet" and its toggle, without a table; each sheet with such rows SHALL offer "Show N unchanged rows", which shows them in their file-order place, and then "Hide unchanged rows". A table SHALL render at most 200 rows and then a "… and N more" row; `samples/large.xlsx` as a first import SHALL show the Preview step without a noticeable delay.
+### Requirement: Unchanged rows hidden
+File rows that are neither new nor changed SHALL be hidden by default, and a sheet without changes SHALL show only "No changes in this sheet" and its toggle, without a table; each sheet with such rows SHALL offer "Show N unchanged rows", which shows them in their file-order place, and then "Hide unchanged rows".
 
 #### Scenario: Unchanged rows hidden until toggled
 - **GIVEN** the uploaded file's `AreaTypes` sheet has 5 rows and the preview counts all 5 as unchanged
 - **WHEN** the Preview step is shown and the user clicks "Show 5 unchanged rows"
 - **THEN** before the click the AreaTypes section shows "No changes in this sheet", no count chips and no table; after it, a table with rows 2 to 6 unmarked
 
+### Requirement: Long sheets are capped
+A table SHALL render at most 200 file rows, then "… and N more", then at most 200 removed rows, then "… and N more removed", so removals that must be confirmed always show. `samples/large.xlsx` as a first import SHALL show the Preview step without a noticeable delay.
+
 #### Scenario: More than 200 changes are capped
 - **GIVEN** a `PerformanceTypes` sheet with 250 rows that are all in `created`
 - **WHEN** the sheet view is built
 - **THEN** it holds the first 200 rows (Excel rows 2 to 201) and "… and 50 more"
+
+#### Scenario: Removed rows stay visible after more than 200 new rows
+- **GIVEN** a `PerformanceTypes` sheet with 250 rows in `created` and 3 names in `removed`
+- **WHEN** the sheet view is built
+- **THEN** it holds 200 new rows, "… and 50 more", and all 3 removed rows
+
+#### Scenario: More than 200 removed rows are capped on their own
+- **GIVEN** a sheet whose type has 250 names in `removed`
+- **WHEN** the sheet view is built
+- **THEN** it holds the first 200 removed rows and "… and 50 more removed"
 
 ### Requirement: Nothing to import
 When the preview creates, updates and removes nothing, the Preview step SHALL offer "Start a new import" in place of Import, since a commit would change nothing.

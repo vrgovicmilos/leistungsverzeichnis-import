@@ -4,7 +4,7 @@ import { ENTITY_TYPES } from '../../api/types.ts'
 import type { EntityType, ImportPreview } from '../../api/types.ts'
 import { useI18n } from '../../i18n/context.ts'
 import { buildSheetDiff, rowMark } from './sheetDiff.ts'
-import type { CatalogRecord } from './sheetDiff.ts'
+import type { CatalogRecord, DiffRow } from './sheetDiff.ts'
 import { markBackground } from './sheetMarks.ts'
 import type { SheetRowMark } from './sheetMarks.ts'
 import { columnLetter } from './sheetReader.ts'
@@ -110,7 +110,7 @@ function SheetSection({
   const changes =
     preview[type].created.length + preview[type].updated.length + preview[type].removed.length > 0
 
-  const tableRows: SheetTableRow[] = diff.rows.map((row, i) => ({
+  const toTableRow = (row: DiffRow, i: number): SheetTableRow => ({
     kind: 'cells',
     key: row.rowNumber === null ? `removed-${i}` : String(row.rowNumber),
     label: row.rowNumber === null ? '—' : String(row.rowNumber),
@@ -118,9 +118,18 @@ function SheetSection({
     cells: row.cells.map((cell, col) =>
       row.rowNumber === null ? cell : { ...cell, address: `${columnLetter(col)}${row.rowNumber}` },
     ),
-  }))
+  })
+  const tableRows: SheetTableRow[] = diff.rows.map(toTableRow)
   if (diff.more > 0) {
     tableRows.push({ kind: 'note', key: 'more', text: t('previewMore', { count: diff.more }) })
+  }
+  tableRows.push(...diff.removed.map(toTableRow))
+  if (diff.moreRemoved > 0) {
+    tableRows.push({
+      kind: 'note',
+      key: 'more-removed',
+      text: t('previewMoreRemoved', { count: diff.moreRemoved }),
+    })
   }
 
   const counts = preview[type]

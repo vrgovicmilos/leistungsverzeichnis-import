@@ -32,10 +32,14 @@ export interface DiffRow {
 export interface SheetDiff {
   width: number
   header: string[]
-  /** The rows to render, in order and capped. */
+  /** New, changed and (if shown) unchanged file rows to render, in file order and capped. */
   rows: DiffRow[]
-  /** Rows cut off by the cap. */
+  /** File rows cut off by the cap. */
   more: number
+  /** Removed records to render after the file rows, capped on their own so they always show. */
+  removed: DiffRow[]
+  /** Removed records cut off by their cap. */
+  moreRemoved: number
   /** Unchanged file rows, shown or not. */
   unchanged: number
 }
@@ -60,7 +64,7 @@ function isBlank(row: SheetRows[number] | undefined): boolean {
 
 /**
  * The preview of one sheet as rows of the file: file rows by Excel row number (new, changed and,
- * if shown, unchanged), then the removed records, capped at `limit`. Rows are matched to the
+ * if shown, unchanged), then the removed records; each part is capped at `limit` on its own. Rows are matched to the
  * preview's names like the backend matches records (see nameKey.ts).
  */
 export function buildSheetDiff(
@@ -103,14 +107,17 @@ export function buildSheetDiff(
     }
   }
 
+  // Removals are capped separately: the user has to confirm them, so a long list of new rows must
+  // never push them out of view.
+  const removed: DiffRow[] = []
   const records = new NameLookup(catalog.map((record) => [record.name, record] as const))
-  for (const name of preview.removed) {
+  for (const name of preview.removed.slice(0, limit)) {
     const record = records.get(name) as Record<string, unknown> | undefined
     const cells = fields.map((field, col): SheetCell => {
       if (col === nameColumn) return { text: name }
       return { text: record && field ? catalogValueText(record[field]) : '' }
     })
-    ordered.push({ kind: 'removed', rowNumber: null, cells })
+    removed.push({ kind: 'removed', rowNumber: null, cells })
   }
 
   return {
@@ -118,6 +125,8 @@ export function buildSheetDiff(
     header,
     rows: ordered.slice(0, limit),
     more: Math.max(0, ordered.length - limit),
+    removed,
+    moreRemoved: Math.max(0, preview.removed.length - limit),
     unchanged,
   }
 }
