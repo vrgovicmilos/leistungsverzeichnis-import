@@ -1,0 +1,47 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Domain: a tenant uploads its Leistungsverzeichnis (schedule of cleaning services) as one Excel
+  (.xlsx) workbook. Hierarchy: CleaningAreaType -> CleaningCategory -> CleaningPerformanceType.
+  References between them are resolved by name. Names are unique per entity type and per tenant;
+  category codes are unique per tenant. A tenant corresponds to a customer's economic unit.
+  The task's data model is fixed: implement exactly these three entities and their fields.
+
+  Import semantics: the file is the complete desired catalog of a tenant (snapshot). Validation
+  never writes to the catalog; it produces issues and a preview of the changes. Commit applies the
+  preview in one transaction, only if the catalog has not changed since validation, and removals
+  must be confirmed explicitly. Errors block the commit; warnings do not.
+
+  Users are non-technical facility and cleaning managers working in German. Issue messages must
+  name the sheet, row, column and original value.
+
+  Stack: Java 21, Spring Boot 4, Spring Data JPA, Liquibase (YAML changelogs), MySQL 8.4, Testcontainers (no H2),
+  Apache POI for .xlsx; React + TypeScript + Vite. CI: GitHub Actions.
+
+  Module boundary: backend package `catalog` owns the catalog tables and exposes a service API;
+  package `importing` (reader, validation rules, preview, import job) must not use `catalog`
+  repositories or entities directly.
+
+  Time box: about six hours in total. Prefer the simplest design that meets the requirement and
+  list deliberate non-goals instead of building them (authentication, history tables, async
+  workers, message brokers, CSV input).
+
+rules:
+  proposal:
+    - State what is out of scope and why.
+    - Keep proposals under 400 words.
+  design:
+    - Record each decision with the alternative considered and why it was rejected.
+  specs:
+    - Every requirement has at least one scenario that can become one automated test.
+  tasks:
+    - Each task names the test that verifies it.
+    - Keep tasks small enough for one focused commit.
+
+operations:
+  apply:
+    guidance:
+      - Name tests after the spec scenario they verify.
+      - Run ./mvnw -B verify (backend) and npm run format:check && npm run build (frontend) before marking a task done.
+      - Do not add Spring profiles, OpenAPI exposure in production, or secrets in config files unless a task asks for it.

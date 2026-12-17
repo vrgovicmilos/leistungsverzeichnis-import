@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: leistungsverzeichnis-import
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/lv}
+    username: ${DB_USER:lv}
+    password: ${DB_PASSWORD:lv}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
