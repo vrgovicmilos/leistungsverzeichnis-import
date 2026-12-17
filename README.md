@@ -14,12 +14,22 @@ docker compose up -d --wait mysql
 
 Open http://localhost:5173. The backend runs on port 8080.
 
+Every API request acts for one tenant, taken from the `X-Tenant-Id` header (a positive whole number). Without the header the backend uses tenant 1; there is no authentication. To list a tenant's catalog:
+
+```bash
+curl -H 'X-Tenant-Id: 1' http://localhost:8080/api/catalog
+```
+
 ## Tests
 
 ```bash
 (cd backend && ./mvnw -B verify)   # unit and integration tests, MySQL via Testcontainers
 (cd frontend && npm run format:check && npm run build)
 ```
+
+## Decisions & non-goals
+
+- **No authentication.** The `X-Tenant-Id` header stands in for the authenticated context and is trusted. In production the tenant would come from the user's token (or an API key per economic unit), with a membership check on every request. `TenantIdArgumentResolver` is the only place that would change.
 
 ## How this was built
 

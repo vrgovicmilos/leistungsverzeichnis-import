@@ -1,0 +1,201 @@
+# Catalog tables: cleaning_area_type -> cleaning_category -> cleaning_performance_type.
+#
+# Every table is scoped by tenant_id; every unique key includes it. Foreign keys are composite
+# (tenant_id, parent_id) so a record can only reference a parent of the same tenant.
+#
+# Collation: each CREATE TABLE appends COLLATE=utf8mb4_0900_as_ci (case-insensitive,
+# accent-sensitive), so "Büro" = "büro" but "Büro" <> "Buro" in the unique keys. The server
+# default (utf8mb4_0900_ai_ci) would treat "Büro" and "Buro" as equal. Any future catalog table
+# must use the same modifySql, or its name columns compare differently.
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-cleaning-area-type
+      author: lv
+      changes:
+        - createTable:
+            tableName: cleaning_area_type
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_cleaning_area_type
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+      modifySql:
+        - append:
+            dbms: mysql
+            value: " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci"
+
+  - changeSet:
+      id: 001-create-cleaning-category
+      author: lv
+      changes:
+        - createTable:
+            tableName: cleaning_category
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_cleaning_category
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: code
+                  type: VARCHAR(50)
+              - column:
+                  name: sort_order
+                  type: INT
+              - column:
+                  name: cleaning_area_type_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+      modifySql:
+        - append:
+            dbms: mysql
+            value: " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci"
+
+  - changeSet:
+      id: 001-create-cleaning-performance-type
+      author: lv
+      changes:
+        - createTable:
+            tableName: cleaning_performance_type
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_cleaning_performance_type
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: cleaning_category_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: cleaning_schedule
+                  type: VARCHAR(20)
+              - column:
+                  name: active
+                  type: BOOLEAN
+              - column:
+                  name: estimated_duration_minutes
+                  type: INT
+      modifySql:
+        - append:
+            dbms: mysql
+            value: " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci"
+
+  - changeSet:
+      id: 001-catalog-unique-keys
+      author: lv
+      changes:
+        - addUniqueConstraint:
+            tableName: cleaning_area_type
+            constraintName: uk_cleaning_area_type_tenant_name
+            columnNames: tenant_id, name
+        - addUniqueConstraint:
+            tableName: cleaning_area_type
+            constraintName: uk_cleaning_area_type_tenant_id
+            columnNames: tenant_id, id
+        - addUniqueConstraint:
+            tableName: cleaning_category
+            constraintName: uk_cleaning_category_tenant_name
+            columnNames: tenant_id, name
+        - addUniqueConstraint:
+            tableName: cleaning_category
+            constraintName: uk_cleaning_category_tenant_code
+            columnNames: tenant_id, code
+        - addUniqueConstraint:
+            tableName: cleaning_category
+            constraintName: uk_cleaning_category_tenant_id
+            columnNames: tenant_id, id
+        - addUniqueConstraint:
+            tableName: cleaning_performance_type
+            constraintName: uk_cleaning_performance_type_tenant_name
+            columnNames: tenant_id, name
+
+  - changeSet:
+      id: 001-catalog-foreign-keys
+      author: lv
+      changes:
+        - addForeignKeyConstraint:
+            constraintName: fk_cleaning_category_area_type
+            baseTableName: cleaning_category
+            baseColumnNames: tenant_id, cleaning_area_type_id
+            referencedTableName: cleaning_area_type
+            referencedColumnNames: tenant_id, id
+            onDelete: RESTRICT
+            onUpdate: RESTRICT
+        - addForeignKeyConstraint:
+            constraintName: fk_cleaning_performance_type_category
+            baseTableName: cleaning_performance_type
+            baseColumnNames: tenant_id, cleaning_category_id
+            referencedTableName: cleaning_category
+            referencedColumnNames: tenant_id, id
+            onDelete: RESTRICT
+            onUpdate: RESTRICT
+
+  - changeSet:
+      id: 001-catalog-check-constraints
+      author: lv
+      changes:
+        - sql:
+            dbms: mysql
+            sql: >-
+              ALTER TABLE cleaning_area_type
+                ADD CONSTRAINT ck_cleaning_area_type_name CHECK (CHAR_LENGTH(name) > 0);
+              ALTER TABLE cleaning_category
+                ADD CONSTRAINT ck_cleaning_category_name CHECK (CHAR_LENGTH(name) > 0),
+                ADD CONSTRAINT ck_cleaning_category_code CHECK (code IS NULL OR CHAR_LENGTH(code) > 0);
+              ALTER TABLE cleaning_performance_type
+                ADD CONSTRAINT ck_cleaning_performance_type_name CHECK (CHAR_LENGTH(name) > 0),
+                ADD CONSTRAINT ck_cleaning_performance_type_schedule
+                  CHECK (cleaning_schedule IN ('DAILY', 'WEEKLY', 'BIWEEKLY', 'MONTHLY')),
+                ADD CONSTRAINT ck_cleaning_performance_type_duration
+                  CHECK (estimated_duration_minutes > 0);
+      rollback:
+        - sql:
+            sql: >-
+              ALTER TABLE cleaning_performance_type
+                DROP CHECK ck_cleaning_performance_type_duration,
+                DROP CHECK ck_cleaning_performance_type_schedule,
+                DROP CHECK ck_cleaning_performance_type_name;
+              ALTER TABLE cleaning_category
+                DROP CHECK ck_cleaning_category_code,
+                DROP CHECK ck_cleaning_category_name;
+              ALTER TABLE cleaning_area_type DROP CHECK ck_cleaning_area_type_name;

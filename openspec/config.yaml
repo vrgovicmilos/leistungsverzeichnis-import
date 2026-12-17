@@ -26,8 +26,13 @@ context: |
   preview in one transaction, only if the catalog has not changed since validation, and removals
   must be confirmed explicitly. Errors block the commit; warnings do not.
 
-  Users are non-technical facility and cleaning managers working in German. Issue messages must
-  name the sheet, row, column and original value.
+  Users are non-technical facility and cleaning managers; the UI is available in German and
+  English. The backend never produces user-facing text. Every API error is an RFC 9457
+  ProblemDetail with an English title and detail (for developers and logs) plus two extension
+  fields: code (a stable UPPER_SNAKE_CASE error code) and params (an object with the values a
+  message needs). Validation issues follow the same pattern: code, severity, sheet, row, column,
+  original value and params. The frontend maps each code to a German or English message and falls
+  back to detail for unknown codes.
 
   Stack: Java 21, Spring Boot 4, Spring Data JPA, Liquibase (YAML changelogs), MySQL 8.4, Testcontainers (no H2),
   Apache POI for .xlsx; React + TypeScript + Vite. CI: GitHub Actions.

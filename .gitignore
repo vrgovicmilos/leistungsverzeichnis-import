@@ -6,3 +6,7 @@ node_modules/
 frontend/dist/
 backend/target/
 .env
+
+# Local, uncommitted agent notes
+CLAUDE.local.md
+PRESENTATION_NOTES.md

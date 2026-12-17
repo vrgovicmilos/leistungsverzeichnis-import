@@ -1,6 +1,6 @@
-# Master changelog. Add one include per file in changes/, in the order they must run, e.g.:
-#   - include:
-#       file: changes/001-create-catalog.yaml
-#       relativeToChangelogFile: true
+# Master changelog. Add one include per file in changes/, in the order they must run.
 # Never edit a changeset that has already been applied; add a new one instead.
-databaseChangeLog: []
+databaseChangeLog:
+  - include:
+      file: changes/001-create-catalog.yaml
+      relativeToChangelogFile: true
